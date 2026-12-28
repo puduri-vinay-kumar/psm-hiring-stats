@@ -370,6 +370,13 @@ def company_detail(db, name: str) -> dict | None:
 
 
 # ---- CSV export --------------------------------------------------------------------- #
+def _csv_safe(value):
+    """Stop spreadsheet apps running a text cell as a formula."""
+    if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + value
+    return value
+
+
 def candidates_csv(db, job_id: str, **filters) -> str:
     import csv
     import io
@@ -379,8 +386,9 @@ def candidates_csv(db, job_id: str, **filters) -> str:
     w.writerow(["Name", "Mobile", "Emails", "User IDs", "Category", "Product", "Bucket", "TR cleared",
                 *STAGES, "Furthest stage"])
     for c in data["items"]:
-        w.writerow([c["name"] or "", c["mobile"] or "", "; ".join(c["emails"]), "; ".join(c["user_ids"]),
-                    c["category"] or "", c["product"] or "", c["bucket"] or "",
-                    "Yes" if c["tr_cleared"] else "No",
-                    *[c["stages"].get(s) or "" for s in STAGES], c["furthest_stage"] or ""])
+        row = [c["name"] or "", c["mobile"] or "", "; ".join(c["emails"]), "; ".join(c["user_ids"]),
+               c["category"] or "", c["product"] or "", c["bucket"] or "",
+               "Yes" if c["tr_cleared"] else "No",
+               *[c["stages"].get(s) or "" for s in STAGES], c["furthest_stage"] or ""]
+        w.writerow([_csv_safe(value) for value in row])
     return buf.getvalue()

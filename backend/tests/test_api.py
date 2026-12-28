@@ -1,4 +1,6 @@
 """Run with:  pytest -q   (uses an in-memory fake MongoDB, no real database needed)"""
+import csv
+import io
 import os
 import uuid
 
@@ -181,3 +183,12 @@ def test_queries(client):
 def test_rows_without_any_id_are_skipped(client):
     out = save(client, run(candidates=[rec("TA", "123"), rec("TA", None, email="not-an-email")]))
     assert out["rows_skipped"] == 2 and out["students_created"] == 0
+
+
+def test_candidate_csv_does_not_emit_formulas(client):
+    save(client, run(candidates=[rec("TA", "9876543210", name='=HYPERLINK("http://x","y")'),
+                                 rec("TA", "9876543211", name="Asha")]))
+    r = client.get("/api/v1/jobs/J1/candidates.csv", headers=H)
+    assert r.status_code == 200, r.text
+    names = [row["Name"] for row in csv.DictReader(io.StringIO(r.text.lstrip("\ufeff")))]
+    assert sorted(names) == ['\'=HYPERLINK("http://x","y")', "Asha"]

@@ -3,6 +3,8 @@ import { useAuth } from "./auth";
 import { Layout } from "./components/Layout";
 import { Loading } from "./components/ui";
 import { CompaniesPage, CompanyPage } from "./pages/Companies";
+import { ChannelsPage } from "./pages/Channels";
+import { CompanyFunnelPage } from "./pages/CompanyFunnel";
 import { ConflictsPage } from "./pages/Conflicts";
 import { JobPage } from "./pages/Job";
 import { JobsPage } from "./pages/Jobs";
@@ -12,6 +14,7 @@ import { OverviewPage } from "./pages/Overview";
 import { SettingsPage } from "./pages/Settings";
 import { StudentPage } from "./pages/Student";
 import { StudentsPage } from "./pages/Students";
+import { WorkLogPage } from "./pages/WorkLog";
 
 export function App() {
   const { user, ready, can } = useAuth();
@@ -30,6 +33,9 @@ export function App() {
         <Route path="students" element={<StudentsPage />} />
         <Route path="students/:id" element={<StudentPage />} />
         <Route path="conflicts" element={<ConflictsPage />} />
+        <Route path="company-funnel" element={<CompanyFunnelPage />} />
+        <Route path="channels" element={<ChannelsPage />} />
+        <Route path="work-log" element={<WorkLogPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" />} />
       </Route>

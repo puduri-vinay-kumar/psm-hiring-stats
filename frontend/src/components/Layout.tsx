@@ -27,12 +27,15 @@ export function Layout() {
   const conflicts = dash.data?.open_conflicts ?? 0;
 
   const links = [
+    { to: "/channels", label: "Channels" },
+    { to: "/company-funnel", label: "Job funnel" },
     { to: "/", label: "Overview", end: true },
     ...(can("editor") ? [{ to: "/analyses/new", label: "New analysis" }] : []),
     { to: "/jobs", label: "Jobs" },
     { to: "/companies", label: "Companies" },
     { to: "/students", label: "Students" },
     { to: "/conflicts", label: "Identity conflicts", badge: conflicts },
+    { to: "/work-log", label: "Work log" },
     { to: "/settings", label: "Settings" },
   ];
 

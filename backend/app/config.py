@@ -46,6 +46,8 @@ class Settings:
         self.google_sa_json = env("GOOGLE_SERVICE_ACCOUNT_JSON", "").strip()
         # Optional: master summary Google Sheet that every saved run is appended to.
         self.master_sheet_url = env("MASTER_SUMMARY_SHEET_URL", "").strip()
+        # Google Sheet shown on the Work log page.
+        self.work_log_sheet_url = env("WORK_LOG_SHEET_URL", "").strip()
         # How long one save may hold the save lock before it is treated as stale.
         self.lock_seconds = int(env("SAVE_LOCK_SECONDS", "600"))
 

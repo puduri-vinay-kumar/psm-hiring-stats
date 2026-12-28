@@ -7,3 +7,5 @@ python-multipart>=0.0.9
 pandas>=2.2
 gspread>=6.1
 google-auth>=2.30
+openpyxl>=3.1
+requests>=2.31

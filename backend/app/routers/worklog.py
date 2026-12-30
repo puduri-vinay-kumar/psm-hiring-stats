@@ -2,16 +2,16 @@ import zipfile
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 
-from ..analysis import companysheet, jobsheet, worklog
+from ..analysis import jobsheet, snapshot, worklog
 from ..auth import viewer
 from ..config import settings
+from ..db import get_db
 
 router = APIRouter(prefix="/api/v1/worklog", tags=["work log"])
 
 
 def _tabs() -> list[dict]:
-    # Only the configured sheet, and sheets it links to, can be read.
-    return worklog.load(settings.work_log_sheet_url)
+    return snapshot.worklog_tabs(get_db())
 
 
 def _linked_sheet_url(row: int, column: str) -> str:
@@ -35,7 +35,7 @@ def read():
 @router.get("/internal/{row}", dependencies=[Depends(viewer)])
 def internal_sheet(row: int):
     try:
-        return jobsheet.summarise(worklog.load(_linked_sheet_url(row, "Internal Sheets")))
+        return snapshot.internal_summary(get_db(), _linked_sheet_url(row, "Internal Sheets"))
     except worklog.WorkLogError as exc:
         raise HTTPException(400, str(exc)) from exc
 
@@ -43,7 +43,7 @@ def internal_sheet(row: int):
 @router.get("/company/{row}", dependencies=[Depends(viewer)])
 def company_sheet(row: int):
     try:
-        return companysheet.summarise(worklog.load(_linked_sheet_url(row, "Company Sheet")))
+        return snapshot.company(get_db(), _linked_sheet_url(row, "Company Sheet"))
     except worklog.WorkLogError as exc:
         raise HTTPException(400, str(exc)) from exc
 

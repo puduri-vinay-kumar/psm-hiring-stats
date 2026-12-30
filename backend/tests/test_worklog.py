@@ -1,4 +1,5 @@
 import io
+import time
 from datetime import datetime
 
 from openpyxl import Workbook
@@ -29,10 +30,20 @@ def test_work_log_needs_login(client):
     assert client.get("/api/v1/worklog").status_code == 401
 
 
-def test_work_log_reports_missing_link(client, monkeypatch):
-    monkeypatch.setattr(settings, "work_log_sheet_url", "")
+def test_work_log_asks_for_a_first_sync(client):
     r = client.get("/api/v1/worklog", headers=H)
-    assert r.status_code == 400 and "WORK_LOG_SHEET_URL" in r.json()["detail"]
+    assert r.status_code == 400 and "Sync with sheets" in r.json()["detail"]
+
+
+def test_sync_reports_a_missing_link(client, monkeypatch):
+    monkeypatch.setattr(settings, "work_log_sheet_url", "")
+    client.post("/api/v1/sync", headers=H)
+    for _ in range(100):
+        status = client.get("/api/v1/sync", headers=H).json()
+        if not status["running"]:
+            break
+        time.sleep(0.05)
+    assert "WORK_LOG_SHEET_URL" in status["error"]
 
 
 def test_internal_sheet_without_headings_is_summarised():
@@ -92,3 +103,13 @@ def test_company_sheet_counts_rounds_and_hides_other_columns():
     assert out["tabs"][0]["rounds"] == ["TR Round 1", "Final Status"]
     assert out["tabs"][0]["counts"] == [{"Selected": 1, "Rejected": 1}, {"Hired": 1}]
     assert "a@x.com" not in str(out)
+
+
+def test_repeated_wrong_passwords_are_paused(client):
+    from app.routers import auth
+    try:
+        codes = [client.post("/api/v1/auth/login", json={"email": "x@y.zz", "password": "no"}).status_code for _ in range(11)]
+        assert codes == [401] * 10 + [429]
+        assert client.post("/api/v1/auth/login", json={"email": "other@y.zz", "password": "no"}).status_code == 401
+    finally:
+        auth._failed.clear()

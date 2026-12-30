@@ -1,10 +1,9 @@
-import { NavLink, Outlet } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { api } from "../api";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Suspense, useState } from "react";
 import { useAuth } from "../auth";
-import type { Dashboard } from "../types";
-import { cx } from "./ui";
+import { SyncBar } from "./SyncBar";
+import { ErrorBoundary } from "./ErrorBoundary";
+import { cx, Loading } from "./ui";
 
 function Brand() {
   return (
@@ -21,20 +20,17 @@ function Brand() {
 }
 
 export function Layout() {
-  const { user, logout, can } = useAuth();
+  const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
-  const dash = useQuery({ queryKey: ["dashboard"], queryFn: () => api<Dashboard>("/api/v1/dashboard"), staleTime: 60_000 });
-  const conflicts = dash.data?.open_conflicts ?? 0;
-
+  const { pathname } = useLocation();
+  // Pages that depend on uploaded analyses (overview, new analysis, jobs, identity conflicts)
+  // are not listed; their routes still work.
   const links = [
-    { to: "/channels", label: "Channels" },
+    { to: "/insights", label: "Insights" },
+    { to: "/products", label: "Products" },
     { to: "/company-funnel", label: "Job funnel" },
-    { to: "/", label: "Overview", end: true },
-    ...(can("editor") ? [{ to: "/analyses/new", label: "New analysis" }] : []),
-    { to: "/jobs", label: "Jobs" },
     { to: "/companies", label: "Companies" },
     { to: "/students", label: "Students" },
-    { to: "/conflicts", label: "Identity conflicts", badge: conflicts },
     { to: "/work-log", label: "Work log" },
     { to: "/settings", label: "Settings" },
   ];
@@ -45,7 +41,6 @@ export function Layout() {
         <NavLink
           key={l.to}
           to={l.to}
-          end={"end" in l ? l.end : false}
           onClick={() => setOpen(false)}
           className={({ isActive }) =>
             cx("flex items-center justify-between rounded-md px-3 py-2 text-sm transition",
@@ -53,9 +48,6 @@ export function Layout() {
           }
         >
           {l.label}
-          {"badge" in l && l.badge ? (
-            <span className="num rounded-full bg-warn-bg px-2 text-xs font-semibold text-warn">{l.badge}</span>
-          ) : null}
         </NavLink>
       ))}
     </nav>
@@ -88,7 +80,10 @@ export function Layout() {
 
       <main className="min-w-0 px-4 py-6 sm:px-8 lg:py-8">
         <div className="mx-auto max-w-[1240px]">
-          <Outlet />
+          <SyncBar />
+          <ErrorBoundary key={pathname}>
+            <Suspense fallback={<Loading />}><Outlet /></Suspense>
+          </ErrorBoundary>
         </div>
       </main>
     </div>

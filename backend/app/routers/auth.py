@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException
+import time
+
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from ..auth import (ROLES, admin, check_password_rules, current_user, hash_password, make_token, norm_email,
@@ -33,12 +35,25 @@ class UserPatch(BaseModel):
     password: str | None = None
 
 
+_failed: dict = {}  # (email, address) -> times of recent wrong passwords
+MAX_FAILED, FAILED_SECONDS = 10, 15 * 60
+
+
 @router.post("/auth/login")
-def login(body: LoginIn):
+def login(body: LoginIn, request: Request):
     db = get_db()
-    user = db.users.find_one({"_id": body.email.strip().lower()})
+    email, now = body.email.strip().lower(), time.monotonic()
+    who = (email, request.client.host if request.client else "")
+    recent = [t for t in _failed.get(who, ()) if now - t < FAILED_SECONDS]
+    if len(recent) >= MAX_FAILED:
+        raise HTTPException(429, "Too many wrong passwords. Try again in 15 minutes.")
+    user = db.users.find_one({"_id": email})
     if not user or not user.get("active", True) or not verify_password(body.password, user.get("password_hash", "")):
+        if len(_failed) > 1000:
+            _failed.clear()
+        _failed[who] = [*recent, now]
         raise HTTPException(401, "Wrong email or password.")
+    _failed.pop(who, None)
     db.users.update_one({"_id": user["_id"]}, {"$set": {"last_login": now_utc()}})
     return {"token": make_token(user), "user": public_user(user)}
 

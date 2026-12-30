@@ -19,6 +19,11 @@ def _column(headings: list[str], pattern: str) -> int | None:
     return next((i for i, h in enumerate(headings) if re.search(pattern, h, re.I)), None)
 
 
+def lists_selects(name: str) -> bool:
+    """A "Selected Candidates" tab, but not "Not Selected"."""
+    return bool(re.search(r"selected", name, re.I)) and not re.search(r"\b(not|non|un)[ _-]*selected", name, re.I)
+
+
 def _status(value: str) -> str:
     return next((s for s in STATUSES if s.lower() == value.strip().lower()), "Other")
 
@@ -34,7 +39,9 @@ def _candidate_tab(tab: dict) -> dict | None:
     people = [
         {
             "name": row[name],
-            "mobile": norm_mobile(row[mobile]) or row[mobile],
+            # A typo such as a 9-digit number is kept; "#ERROR!" is not a number, and two of
+            # them must not look like one person.
+            "mobile": norm_mobile(row[mobile]) or (row[mobile] if re.search(r"\d", row[mobile]) else ""),
             "resume": row[resume] if resume is not None else "",
             "rounds": [row[i] for i in rounds],
         }
@@ -64,15 +71,14 @@ def only(summary: dict, keys: set[str]) -> dict:
 
 
 def _hired(tab: dict) -> set[str]:
-    """Mobiles marked Hired, finally Selected, or listed on a "Selected Candidates" tab."""
-    listed = re.search(r"selected", tab["name"], re.I)
+    """Mobiles (or links, or names) marked Hired, finally Selected, or listed on a "Selected Candidates" tab."""
+    listed = lists_selects(tab["name"])
     final = [n for n, h in enumerate(tab["rounds"]) if re.search(r"final", h, re.I)]
     return {
-        p["mobile"]
+        p["mobile"] or p["resume"] or p["name"]
         for p in tab["candidates"]
-        if p["mobile"] and (listed
-                            or any(_status(v) == "Hired" for v in p["rounds"])
-                            or any(_status(p["rounds"][n]) == "Selected" for n in final))
+        if listed or any(_status(v) == "Hired" for v in p["rounds"])
+        or any(_status(p["rounds"][n]) == "Selected" for n in final)
     }
 
 
@@ -81,7 +87,7 @@ def summarise(tabs: list[dict]) -> dict:
     if not found:
         raise WorkLogError("No tab in this sheet has name and mobile columns.")
     return {
-        "profiles": len({p["mobile"] or p["name"] for t in found for p in t["candidates"]}),
+        "profiles": len({p["mobile"] or p["resume"] or p["name"] for t in found for p in t["candidates"]}),
         "hired": len(set().union(*map(_hired, found))),
         "tabs": found,
         "skipped": [t["name"] for t in tabs if t["name"] not in {f["name"] for f in found}],

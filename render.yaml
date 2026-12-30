@@ -15,13 +15,15 @@ services:
       - key: MONGODB_URI
         sync: false
       - key: MONGODB_DB
-        value: applicant_analytics
+        value: hiring_dashboard
       - key: JWT_SECRET
         generateValue: true
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      - key: WORK_LOG_SHEET_URL
+        sync: false   # the work log Google Sheet link
       - key: GOOGLE_SERVICE_ACCOUNT_JSON
         sync: false
       - key: FRONTEND_ORIGINS

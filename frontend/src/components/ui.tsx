@@ -51,7 +51,7 @@ export function PageHeader({ title, sub, actions }: { title: ReactNode; sub?: Re
 
 export function Section({ title, aside, children, className }: { title?: ReactNode; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cx("mb-8", className)}>
+    <section className={cx("mb-8 min-w-0", className)}>
       {(title || aside) && (
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           {title && <h2 className="text-base font-semibold text-ink">{title}</h2>}

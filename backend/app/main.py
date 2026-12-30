@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .auth import ensure_admin
 from .config import settings
 from .db import ensure_indexes, get_db
-from .routers import analyses, auth, jobs, reports, settings as settings_router, students, worklog, funnel
+from .routers import analyses, auth, jobs, reports, settings as settings_router, students, worklog, funnel, sync
 
 log = logging.getLogger("analytics-api")
 
@@ -40,7 +40,7 @@ app.add_middleware(
 )
 
 for r in (auth.router, analyses.router, jobs.router, students.router, reports.router, settings_router.router,
-          worklog.router, funnel.router):
+          worklog.router, funnel.router, sync.router):
     app.include_router(r)
 
 

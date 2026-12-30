@@ -10,6 +10,7 @@ import re
 from datetime import date, datetime
 
 import requests
+from google.auth.exceptions import TransportError
 
 from .sheets import service_account_email, sheets_client
 
@@ -21,7 +22,7 @@ class WorkLogError(ValueError):
 
 
 class RateLimited(WorkLogError):
-    """Google's read limit was reached; the same request works a little later."""
+    """Google's read limit was reached or it had a passing fault; the same request works a little later."""
 
 
 def _text(value) -> str:
@@ -84,6 +85,11 @@ def load(url: str) -> list[dict]:
         found = book.values_batch_get(ranges)["valueRanges"]
         return [table(name, item.get("values", [])) for name, item in zip(names, found)]
     except Exception as exc:
-        if getattr(getattr(exc, "response", None), "status_code", None) == 429:
+        code = getattr(getattr(exc, "response", None), "status_code", None)
+        if code == 429:
             raise RateLimited("Google is limiting requests. Wait a minute and try again.") from exc
+        if code and code >= 500:
+            raise RateLimited("Google Sheets had a problem. Try again in a few minutes.") from exc
+        if isinstance(exc, (requests.RequestException, TransportError)):
+            raise WorkLogError("Could not reach Google Sheets. Check the internet connection and sync again.") from exc
         raise WorkLogError(f"Could not open the sheet. Check that it is shared with {email}.") from exc
